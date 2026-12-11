@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Model &amp; Retraining | LinkGuard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Model &amp; Retraining</h1>
+    <p class="page-subtitle">Inspect the active classifier's held-out evaluation metrics and stage candidate updates before promoting them.</p>
+  </div>
+</div>
+
+{% if active_model %}
+<section class="panel">
+  <div class="panel-header">
+    <h2>Active Classifier: <span class="mono">{{ active_model.version }}</span></h2>
+    <span class="badge badge-safe">Active</span>
+  </div>
+  <div class="panel-body">
+    <div class="stats-strip" style="margin-bottom: 14px;">
+      <div class="stat-cell">
+        <div class="stat-label">Accuracy</div>
+        <div class="stat-value">{{ "%.2f" | format(active_model.metrics.accuracy * 100) }}%</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Precision</div>
+        <div class="stat-value">{{ "%.2f" | format(active_model.metrics.precision * 100) }}%</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Recall</div>
+        <div class="stat-value">{{ "%.2f" | format(active_model.metrics.recall * 100) }}%</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">F1 Score</div>
+        <div class="stat-value">{{ "%.2f" | format(active_model.metrics.f1 * 100) }}%</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">ROC-AUC</div>
+        <div class="stat-value">{{ "%.4f" | format(active_model.metrics.roc_auc) }}</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">False Positive Rate</div>
+        <div class="stat-value">{{ "%.2f" | format(active_model.metrics.false_positive_rate * 100) }}%</div>
+      </div>
+    </div>
+
+    {% if active_model.metrics.confusion_matrix %}
+    <p style="margin: 0 0 12px; color: var(--text-muted);" class="num">
+      Held-out test split ({{ active_model.metrics.test_samples }} unseen domains):
+      TN=<strong>{{ active_model.metrics.confusion_matrix.tn }}</strong>,
+      FP=<strong>{{ active_model.metrics.confusion_matrix.fp }}</strong>,
+      FN=<strong>{{ active_model.metrics.confusion_matrix.fn }}</strong>,
+      TP=<strong>{{ active_model.metrics.confusion_matrix.tp }}</strong>
+      | Total dataset: <strong>{{ active_model.training_samples }}</strong> URLs
+      ({{ active_model.phishing_samples }} phishing, {{ active_model.benign_samples }} benign).
+    </p>
+    {% endif %}
+
+    {% if active_model.metrics.top_features %}
+    <div>
+      <strong style="font-size: 13px;">Top Model Feature Weights</strong>
+      <div class="feature-grid">
+        {% for feat in active_model.metrics.top_features %}
+        <div class="feature-item">
+          <span class="mono" style="font-size: 12px;">{{ feat.feature }}</span>
+          <span class="num" style="font-weight: 600;">{{ "%.1f" | format(feat.importance * 100) }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Retrain Candidate Model (Staged Preview)</h2>
+  </div>
+  <div class="panel-body">
+    <form method="post" action="/admin/models/retrain" class="form-row" data-status-target="retrain-status">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="version">Candidate Version Tag (optional)</label>
+        <input id="version" name="version" type="text" placeholder="Auto timestamp if blank">
+      </div>
+      <div class="field grow">
+        <label for="feed_source">Feed URL or Local File (optional; defaults to snapshot)</label>
+        <input id="feed_source" name="feed_source" type="text" placeholder="https://openphish.com/feed.txt">
+      </div>
+      <label class="checkbox-inline">
+        <input type="checkbox" name="include_console_feedback" value="1" checked>
+        <span>Include console allow/block &amp; staff report feedback</span>
+      </label>
+      <button type="submit" class="btn btn-primary" data-loading-text="Training…">Train candidate</button>
+      <span id="retrain-status" class="sr-only" role="status" aria-live="polite"></span>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Model Versions &amp; Metric Comparison</h2>
+  </div>
+  {% if versions %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Version</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="num">Samples</th>
+          <th scope="col" class="num">Accuracy</th>
+          <th scope="col" class="num">Precision</th>
+          <th scope="col" class="num">Recall</th>
+          <th scope="col" class="num">F1</th>
+          <th scope="col" class="num">ROC-AUC</th>
+          <th scope="col" class="num">FPR</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mv in versions %}
+        <tr>
+          <td class="mono"><strong>{{ mv.version }}</strong></td>
+          <td>
+            {% if mv.status == 'active' %}
+              <span class="badge badge-safe">Active</span>
+            {% elif mv.status == 'staged' %}
+              <span class="badge badge-suspicious">Staged</span>
+            {% else %}
+              <span class="badge badge-neutral">Archived</span>
+            {% endif %}
+          </td>
+          <td class="num">{{ mv.training_samples }}</td>
+          <td class="num">{{ "%.2f" | format(mv.metrics.accuracy * 100) }}%</td>
+          <td class="num">{{ "%.2f" | format(mv.metrics.precision * 100) }}%</td>
+          <td class="num">{{ "%.2f" | format(mv.metrics.recall * 100) }}%</td>
+          <td class="num">{{ "%.2f" | format(mv.metrics.f1 * 100) }}%</td>
+          <td class="num">{{ "%.4f" | format(mv.metrics.roc_auc) }}</td>
+          <td class="num">{{ "%.2f" | format(mv.metrics.false_positive_rate * 100) }}%</td>
+          <td>
+            {% if mv.status != 'active' %}
+            <form method="post" action="/admin/models/{{ mv.version }}/activate">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-sm" data-confirm="Activate model {{ mv.version }} for live checks?">Activate</button>
+            </form>
+            {% else %}
+              <span class="muted-text" style="font-size: 12.5px;">Active</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No trained model versions recorded yet</strong>
+    Run a candidate training job above or run <span class="mono">python -m linkguard train</span> from the server CLI.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

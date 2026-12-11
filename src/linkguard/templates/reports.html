@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Staff Reports | LinkGuard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Staff False-Positive Reports</h1>
+    <p class="page-subtitle">Review links staff reported as safe from the browser warning page. Approved reports immediately allowlist the site and feed future retraining.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="filter-pills">
+      <a class="pill {% if status_filter == 'open' %}active{% endif %}" href="/admin/reports?status=open">Open</a>
+      <a class="pill {% if not status_filter %}active{% endif %}" href="/admin/reports">All</a>
+      <a class="pill {% if status_filter == 'approved_allowlist' %}active{% endif %}" href="/admin/reports?status=approved_allowlist">Approved</a>
+      <a class="pill {% if status_filter == 'confirmed_phishing' %}active{% endif %}" href="/admin/reports?status=confirmed_phishing">Confirmed Phishing</a>
+    </div>
+  </div>
+
+  {% if reports %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Reported (UTC)</th>
+          <th scope="col">Domain &amp; URL</th>
+          <th scope="col">Staff Note</th>
+          <th scope="col">Status</th>
+          <th scope="col">Resolution</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rep in reports %}
+        <tr>
+          <td class="num nowrap muted-text">{{ rep.created_at[:19].replace('T', ' ') }}</td>
+          <td>
+            <div class="domain-name"><strong>{{ rep.domain }}</strong></div>
+            <div class="mono url-clamp" title="{{ rep.url }}">{{ rep.url }}</div>
+          </td>
+          <td class="wrap-text" style="max-width: 260px;">{{ rep.user_note or "No note provided." }}</td>
+          <td>
+            {% if rep.status == 'open' %}
+              <span class="badge badge-suspicious">Open</span>
+            {% elif rep.status == 'approved_allowlist' %}
+              <span class="badge badge-safe">Approved Allowlist</span>
+            {% else %}
+              <span class="badge badge-phishing">Confirmed Phishing</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if rep.status == 'open' %}
+            <form method="post" action="/admin/reports/{{ rep.id }}/resolve" class="form-row" style="gap: 6px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="text" name="note" placeholder="Optional resolution note" aria-label="Resolution note for {{ rep.domain }}" style="height: 30px; min-width: 150px;">
+              <button type="submit" name="action" value="approve_allowlist" class="btn btn-sm btn-safe">Approve &amp; allowlist</button>
+              <button type="submit" name="action" value="confirm_phishing" class="btn btn-sm btn-danger" data-confirm="Confirm {{ rep.domain }} as phishing?">Confirm phishing</button>
+            </form>
+            {% else %}
+              <span class="wrap-text" style="color: var(--text-muted);">{{ rep.resolution_note or "Resolved" }} by {{ rep.resolved_by or "admin" }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No false-positive reports in this queue</strong>
+    When staff click "Report false positive" on a browser warning page, their submission appears here for review.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

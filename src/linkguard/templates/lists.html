@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Allow &amp; Block Lists | LinkGuard{% endblock %}
+{% block content %}
+{% set fd = form_data if form_data is defined and form_data else {} %}
+<div class="page-header">
+  <div>
+    <h1>Allow &amp; Block Lists</h1>
+    <p class="page-subtitle">Administrator overrides take immediate precedence over model predictions and invalidate cached verdicts.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Add Override Rule</h2>
+  </div>
+  <div class="panel-body">
+    <form method="post" action="/admin/lists" class="form-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="rule_type">Action</label>
+        <select id="rule_type" name="rule_type">
+          <option value="allow"{% if fd.get('rule_type', 'allow') == 'allow' %} selected{% endif %}>Allow (Always Safe)</option>
+          <option value="block"{% if fd.get('rule_type') == 'block' %} selected{% endif %}>Block (Always Phishing)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="match_type">Match Scope</label>
+        <select id="match_type" name="match_type">
+          <option value="domain"{% if fd.get('match_type', 'domain') == 'domain' %} selected{% endif %}>Domain &amp; Subdomains</option>
+          <option value="url"{% if fd.get('match_type') == 'url' %} selected{% endif %}>Exact URL</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="pattern">Domain or URL</label>
+        <input id="pattern" name="pattern" type="text" value="{{ fd.get('pattern', '') }}" placeholder="partner-portal.com or https://…" required>
+      </div>
+      <div class="field grow">
+        <label for="note">Reason / Ticket Note</label>
+        <input id="note" name="note" type="text" value="{{ fd.get('note', '') }}" placeholder="Approved vendor login portal">
+      </div>
+      <button type="submit" class="btn btn-primary" data-loading-text="Saving…">Save rule</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Active Rules (List Version <span class="num">{{ list_version }}</span>)</h2>
+  </div>
+  {% if rules %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Rule</th>
+          <th scope="col">Scope</th>
+          <th scope="col">Pattern</th>
+          <th scope="col">Note</th>
+          <th scope="col">Added By</th>
+          <th scope="col">Created (UTC)</th>
+          <th scope="col">Remove</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rules %}
+        <tr>
+          <td>
+            {% if r.rule_type == 'allow' %}
+              <span class="badge badge-safe">Allow</span>
+            {% else %}
+              <span class="badge badge-phishing">Block</span>
+            {% endif %}
+          </td>
+          <td>{{ r.match_type | title }}</td>
+          <td class="mono wrap-text"><strong>{{ r.pattern }}</strong></td>
+          <td class="wrap-text">{{ r.note or "-" }}</td>
+          <td>{{ r.created_by }}</td>
+          <td class="num nowrap muted-text">{{ r.created_at[:19].replace('T', ' ') }}</td>
+          <td>
+            <form method="post" action="/admin/lists/{{ r.id }}/delete">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-sm" data-confirm="Remove rule for {{ r.pattern }}?">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No custom allow or block rules yet</strong>
+    Add a trusted internal domain or a known malicious domain above to override model scoring immediately.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

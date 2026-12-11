@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkGuard Extension Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="panel">
+    <h1>LinkGuard Extension Settings</h1>
+    <p>Connect this browser to your organization's LinkGuard server.</p>
+    <form id="settings-form">
+      <div class="field">
+        <label for="serverUrl">LinkGuard Server URL</label>
+        <input id="serverUrl" type="url" placeholder="https://linkguard.yourcompany.com" required>
+      </div>
+      <div class="field">
+        <label for="apiKey">Extension API Key (provided by your IT administrator)</label>
+        <input id="apiKey" type="password" placeholder="lg_ext_…" required>
+      </div>
+      <div class="field">
+        <label for="failMode">If server is unreachable</label>
+        <select id="failMode">
+          <option value="open">Allow links through (recommended)</option>
+          <option value="closed">Show caution warning</option>
+        </select>
+      </div>
+      <label class="check">
+        <input id="autoSandbox" type="checkbox">
+        <span>Always request sandboxed page inspection (slower)</span>
+      </label>
+      <label class="check">
+        <input id="enabled" type="checkbox" checked>
+        <span>Enable click protection</span>
+      </label>
+      <div class="row">
+        <button type="submit" id="btn-save" class="btn btn-primary">Save settings</button>
+        <button type="button" id="btn-test" class="btn">Test connection</button>
+      </div>
+    </form>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

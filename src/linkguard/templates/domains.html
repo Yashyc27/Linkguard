@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Top Flagged Domains | LinkGuard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Top Flagged Domains</h1>
+    <p class="page-subtitle">Domains most frequently classified as phishing or suspicious across staff clicks and API checks.</p>
+  </div>
+</div>
+
+<section class="panel">
+  {% if domains %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Domain</th>
+          <th scope="col" class="num">Flagged Checks</th>
+          <th scope="col" class="num">Avg Risk</th>
+          <th scope="col" class="num">Peak Risk</th>
+          <th scope="col">Last Seen (UTC)</th>
+          <th scope="col">Quick Override</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in domains %}
+        <tr>
+          <td class="domain-name"><strong>{{ d.domain }}</strong></td>
+          <td class="num">{{ d.flagged_count }}</td>
+          <td class="num">{{ "%.0f" | format(d.avg_score * 100) }}%</td>
+          <td class="num">{{ "%.0f" | format(d.max_score * 100) }}%</td>
+          <td class="num nowrap muted-text">{{ d.last_seen_at[:19].replace('T', ' ') }}</td>
+          <td>
+            <div class="inline-actions">
+              <form method="post" action="/admin/lists">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="rule_type" value="block">
+                <input type="hidden" name="match_type" value="domain">
+                <input type="hidden" name="pattern" value="{{ d.domain }}">
+                <input type="hidden" name="note" value="Blocked from top flagged domains">
+                <button type="submit" class="btn btn-sm btn-danger" data-confirm="Block {{ d.domain }} and subdomains for all staff?">Block</button>
+              </form>
+              <form method="post" action="/admin/lists">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="rule_type" value="allow">
+                <input type="hidden" name="match_type" value="domain">
+                <input type="hidden" name="pattern" value="{{ d.domain }}">
+                <input type="hidden" name="note" value="Allowed from top flagged domains">
+                <button type="submit" class="btn btn-sm btn-safe">Allow</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No flagged domains recorded yet</strong>
+    Suspicious and phishing detections aggregate here ranked by check volume.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

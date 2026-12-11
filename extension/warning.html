@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link Warning | LinkGuard</title>
+  <link rel="stylesheet" href="warning.css">
+</head>
+<body>
+  <main class="wrap">
+    <section class="card" id="warning-card" aria-labelledby="headline">
+      <div class="banner banner-phishing" id="banner">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 8v5"/>
+          <circle cx="12" cy="16.5" r="0.8" fill="currentColor"/>
+        </svg>
+        <div>
+          <h1 id="headline">Hold on: this link looks unsafe</h1>
+          <p id="subhead">LinkGuard stopped this page before it opened so your sign-in details stay protected.</p>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="target-box">
+          <div class="target-label">Destination address</div>
+          <div class="target-domain" id="domain-label">Checking destination</div>
+          <div class="target-url" id="url-label">Pending</div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2>Why LinkGuard flagged this link</h2>
+            <span class="score-pill" id="score-pill">Risk score: pending</span>
+          </div>
+          <ul class="reasons" id="reasons-list">
+            <li>Analyzing link details…</li>
+          </ul>
+        </div>
+
+        <div id="sandbox-box" class="sandbox-box hidden" role="status" aria-live="polite">
+          <strong>Sandboxed page check:</strong> <span id="sandbox-status"></span>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btn-back" class="btn btn-primary">Go back to safety</button>
+          <button type="button" id="btn-sandbox" class="btn">Inspect safely in sandbox</button>
+          <button type="button" id="btn-toggle-report" class="btn" aria-expanded="false" aria-controls="report-form">Report false positive</button>
+          <button type="button" id="btn-proceed" class="btn btn-ghost hidden">Continue to site anyway</button>
+        </div>
+
+        <form id="report-form" class="report-form hidden">
+          <label for="report-note">Tell your IT administrator why you expected this link to be safe (optional):</label>
+          <textarea id="report-note" rows="2" placeholder="For example, official vendor portal sent by our payroll manager"></textarea>
+          <div class="report-actions">
+            <button type="submit" id="btn-submit-report" class="btn btn-primary">Send report to IT</button>
+            <span id="report-feedback" class="feedback" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="warning.js"></script>
+</body>
+</html>

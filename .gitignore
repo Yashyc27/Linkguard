@@ -1,0 +1,22 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Runtime & secrets
+.env
+data/linkguard.db*
+data/first_run_credentials.txt
+models/staged/
+models/archived/
+
+# Superpowers / IDE
+.superpowers/
+.vscode/
+.idea/
+*.png
+!extension/icons/*.png

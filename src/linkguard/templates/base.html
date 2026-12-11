@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LinkGuard Admin Console{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="mobile-bar">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M9 12l2 2 4-4"/>
+      </svg>
+      <span>LinkGuard</span>
+    </div>
+    <button type="button" class="btn btn-sm" data-nav-toggle aria-expanded="false" aria-controls="primary-sidebar">Menu</button>
+  </header>
+
+  <div class="app-shell">
+    <aside id="primary-sidebar" class="sidebar" data-sidebar>
+      <div class="brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+        <span>LinkGuard</span>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary">
+        <a href="/admin" class="nav-link {% if nav == 'verdicts' %}active{% endif %}"{% if nav == 'verdicts' %} aria-current="page"{% endif %}>
+          <span class="nav-link-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            <span>Verdict History</span>
+          </span>
+        </a>
+        <a href="/admin/domains" class="nav-link {% if nav == 'domains' %}active{% endif %}"{% if nav == 'domains' %} aria-current="page"{% endif %}>
+          <span class="nav-link-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></svg>
+            <span>Flagged Domains</span>
+          </span>
+        </a>
+        <a href="/admin/lists" class="nav-link {% if nav == 'lists' %}active{% endif %}"{% if nav == 'lists' %} aria-current="page"{% endif %}>
+          <span class="nav-link-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Allow &amp; Block Lists</span>
+          </span>
+        </a>
+        <a href="/admin/reports" class="nav-link {% if nav == 'reports' %}active{% endif %}"{% if nav == 'reports' %} aria-current="page"{% endif %}>
+          <span class="nav-link-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            <span>Staff Reports</span>
+          </span>
+          {% if counts.open_reports > 0 %}
+            <span class="nav-count" aria-label="{{ counts.open_reports }} open reports">{{ counts.open_reports }}</span>
+          {% endif %}
+        </a>
+        <a href="/admin/models" class="nav-link {% if nav == 'models' %}active{% endif %}"{% if nav == 'models' %} aria-current="page"{% endif %}>
+          <span class="nav-link-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+            <span>Model &amp; Retraining</span>
+          </span>
+        </a>
+        <a href="/admin/keys" class="nav-link {% if nav == 'keys' %}active{% endif %}"{% if nav == 'keys' %} aria-current="page"{% endif %}>
+          <span class="nav-link-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <span>API Keys</span>
+          </span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-meta">Signed in as <strong>{{ admin_user }}</strong></div>
+        <div class="user-meta">Active model: <span class="mono">{{ active_model_version or "none" }}</span></div>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-sm btn-block">Sign out</button>
+        </form>
+      </div>
+    </aside>
+
+    <main id="main-content" class="main-area" tabindex="-1">
+      {% if flash_ok %}
+        <div class="flash flash-ok" role="status">{{ flash_ok }}</div>
+      {% endif %}
+      {% if flash_err %}
+        <div class="flash flash-error" role="alert">{{ flash_err }}</div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script src="/static/admin.js"></script>
+</body>
+</html>

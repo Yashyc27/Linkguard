@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Verdict History | LinkGuard{% endblock %}
+{% block content %}
+{% set source_labels = {"model": "Model", "model+sandbox": "Model + Sandbox", "allowlist": "Allowlist", "blocklist": "Blocklist"} %}
+<div class="page-header">
+  <div>
+    <h1>Verdict History</h1>
+    <p class="page-subtitle">Links checked by staff browsers or the API, with plain-English reasons and one-click list actions.</p>
+  </div>
+</div>
+
+<div class="stats-strip">
+  <div class="stat-cell">
+    <div class="stat-label">Total Checks</div>
+    <div class="stat-value">{{ counts.total_checks }}</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Blocked Phishing</div>
+    <div class="stat-value stat-value-danger">{{ counts.phishing_count }}</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Suspicious Warnings</div>
+    <div class="stat-value stat-value-warn">{{ counts.suspicious_count }}</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Open Staff Reports</div>
+    <div class="stat-value">{{ counts.open_reports }}</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Allow / Block Rules</div>
+    <div class="stat-value">{{ counts.list_rules }}</div>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Test a Link</h2>
+  </div>
+  <div class="panel-body">
+    <form method="post" action="/admin/check" class="form-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field grow">
+        <label for="check-url">URL to inspect</label>
+        <input id="check-url" name="url" type="text" placeholder="https://example-login.xyz/auth" required>
+      </div>
+      {% if sandbox_enabled %}
+      <label class="checkbox-inline">
+        <input type="checkbox" name="inspect_page" value="1">
+        <span>Include sandboxed page fetch</span>
+      </label>
+      {% endif %}
+      <button type="submit" class="btn btn-primary" data-loading-text="Checking…">Check link</button>
+    </form>
+
+    {% if tested_result %}
+    <div class="detail-panel" style="margin-top: 14px; border-radius: 6px; border: 1px solid var(--border);">
+      <div class="detail-split" style="align-items: center;">
+        <div>
+          <span class="badge badge-{{ tested_result.verdict }}">{{ tested_result.verdict | title }}</span>
+          <span class="badge badge-neutral">{{ source_labels.get(tested_result.verdict_source, tested_result.verdict_source | title) }}</span>
+          <strong class="mono wrap-text" style="margin-left: 6px;">{{ tested_result.canonical_url }}</strong>
+        </div>
+        <span class="num">Checked by: <strong>{{ tested_result.checked_by }}</strong> · Risk score: <strong>{{ "%.0f" | format(tested_result.score * 100) }}%</strong></span>
+      </div>
+      <ul class="reason-list">
+        {% for reason in tested_result.reasons %}
+          <li>{{ reason.sentence }}</li>
+        {% endfor %}
+      </ul>
+      {% if tested_result.sandbox %}
+      <p style="margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted);">
+        Sandbox status: <strong>{{ tested_result.sandbox.status | title }}</strong>
+        {% if tested_result.sandbox.error %}: {{ tested_result.sandbox.error }}{% endif %}
+        {% if tested_result.sandbox.final_url %} (Final URL: <span class="mono">{{ tested_result.sandbox.final_url }}</span>){% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="filter-pills">
+      <a class="pill {% if not verdict_filter %}active{% endif %}" href="/admin">All</a>
+      <a class="pill {% if verdict_filter == 'phishing' %}active{% endif %}" href="/admin?verdict=phishing">Phishing</a>
+      <a class="pill {% if verdict_filter == 'suspicious' %}active{% endif %}" href="/admin?verdict=suspicious">Suspicious</a>
+      <a class="pill {% if verdict_filter == 'safe' %}active{% endif %}" href="/admin?verdict=safe">Safe</a>
+    </div>
+    <form method="get" action="/admin" class="form-row" style="gap: 8px;">
+      {% if verdict_filter %}<input type="hidden" name="verdict" value="{{ verdict_filter }}">{% endif %}
+      <input type="text" name="q" value="{{ search or '' }}" placeholder="Filter by domain or URL…" aria-label="Search verdicts">
+      <button type="submit" class="btn btn-sm">Filter</button>
+    </form>
+  </div>
+
+  {% if verdicts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Time (UTC)</th>
+          <th scope="col">User / Client</th>
+          <th scope="col">Verdict</th>
+          <th scope="col">Risk</th>
+          <th scope="col">Domain &amp; URL</th>
+          <th scope="col">Primary Reason</th>
+          <th scope="col">Source</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in verdicts %}
+        <tr>
+          <td class="num nowrap muted-text">{{ row.created_at[:19].replace('T', ' ') }}</td>
+          <td class="wrap-text">
+            <div><strong>{{ row.checked_by }}</strong></div>
+            <div class="muted-text" style="font-size: 12px;">{{ row.client_source }}</div>
+          </td>
+          <td><span class="badge badge-{{ row.verdict }}">{{ row.verdict | title }}</span></td>
+          <td class="num nowrap">
+            <span class="bar-track" aria-hidden="true"><span class="bar-fill bar-{{ row.verdict }}" style="width: {{ (row.score * 100) | round | int }}%;"></span></span>
+            {{ "%.0f" | format(row.score * 100) }}%
+          </td>
+          <td>
+            <div class="domain-name"><strong>{{ row.domain }}</strong></div>
+            <div class="mono url-clamp" title="{{ row.url }}">{{ row.url }}</div>
+          </td>
+          <td class="wrap-text" style="max-width: 340px;">
+            {% if row.reasons %}{{ row.reasons[0].sentence }}{% else %}No anomalies flagged.{% endif %}
+          </td>
+          <td><span class="badge badge-neutral">{{ source_labels.get(row.verdict_source, row.verdict_source | title) }}</span></td>
+          <td class="nowrap">
+            <button type="button" class="btn btn-sm" data-toggle-detail="detail-{{ row.id }}" aria-expanded="false" aria-controls="detail-{{ row.id }}">Show details</button>
+          </td>
+        </tr>
+        <tr id="detail-{{ row.id }}" class="hidden">
+          <td colspan="8" class="detail-panel">
+            <div class="detail-split">
+              <div class="detail-main">
+                <strong>Full Explanation</strong>
+                <div class="mono wrap-text muted-text" style="margin-top: 4px;">{{ row.url }}</div>
+                <ul class="reason-list">
+                  {% for r in row.reasons %}
+                    <li>{{ r.sentence }} <span class="num muted-text" style="font-size: 12px;">(impact {{ "%+.2f" | format(r.contribution) }})</span></li>
+                  {% endfor %}
+                </ul>
+                {% if row.sandbox %}
+                <p style="margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted);">
+                  Sandbox fetch: <strong>{{ row.sandbox.status | title }}</strong>
+                  {% if row.sandbox.title %} | Title: "{{ row.sandbox.title }}"{% endif %}
+                  {% if row.sandbox.error %} | {{ row.sandbox.error }}{% endif %}
+                </p>
+                {% endif %}
+              </div>
+              <div class="inline-actions" style="align-items: flex-start;">
+                <form method="post" action="/admin/lists">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="rule_type" value="allow">
+                  <input type="hidden" name="match_type" value="domain">
+                  <input type="hidden" name="pattern" value="{{ row.domain }}">
+                  <input type="hidden" name="note" value="Allowed from verdict history">
+                  <button type="submit" class="btn btn-sm btn-safe">Allow domain</button>
+                </form>
+                <form method="post" action="/admin/lists">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="rule_type" value="block">
+                  <input type="hidden" name="match_type" value="domain">
+                  <input type="hidden" name="pattern" value="{{ row.domain }}">
+                  <input type="hidden" name="note" value="Blocked from verdict history">
+                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="Block {{ row.domain }} and subdomains for all staff?">Block domain</button>
+                </form>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    {% if verdict_filter or search %}
+      <strong>No checks match the active filter</strong>
+      No recorded verdicts matched "{{ search or verdict_filter }}". <a href="/admin">Clear filters</a>
+    {% else %}
+      <strong>No link checks recorded yet</strong>
+      Use the Test a Link form above or connect the Chromium extension to see live checks and explanations here.
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

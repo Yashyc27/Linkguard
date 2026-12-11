@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}API Keys | LinkGuard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>API Keys</h1>
+    <p class="page-subtitle">Issue scoped keys for staff Chromium extensions (check &amp; report only) or automation scripts (admin privilege).</p>
+  </div>
+</div>
+
+{% if created_raw_key %}
+<div class="flash flash-ok key-banner" role="status">
+  <div>
+    <strong>New API Key Created (copy now; it will not be shown again):</strong>
+    <code class="mono key-code">{{ created_raw_key }}</code>
+  </div>
+  <button type="button" class="btn btn-sm" data-copy-text="{{ created_raw_key }}">Copy key</button>
+</div>
+{% endif %}
+<span class="sr-only" data-copy-feedback aria-live="polite"></span>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Create API Key</h2>
+  </div>
+  <div class="panel-body">
+    <form method="post" action="/admin/keys" class="form-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field grow">
+        <label for="key-name">Key Label</label>
+        <input id="key-name" name="name" type="text" placeholder="Sales Team Chromium Extension" required>
+      </div>
+      <div class="field">
+        <label for="key-role">Role</label>
+        <select id="key-role" name="role">
+          <option value="extension">Extension (Check &amp; Report only)</option>
+          <option value="admin">Admin (Full Console API)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" data-loading-text="Creating…">Create key</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Issued Keys</h2>
+  </div>
+  {% if keys %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Label</th>
+          <th scope="col">Prefix</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col">Created (UTC)</th>
+          <th scope="col">Last Used</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for k in keys %}
+        <tr>
+          <td class="wrap-text"><strong>{{ k.name }}</strong></td>
+          <td class="mono">{{ k.key_prefix }}…</td>
+          <td><span class="badge badge-neutral">{{ k.role | title }}</span></td>
+          <td>
+            {% if k.active %}
+              <span class="badge badge-safe">Active</span>
+            {% else %}
+              <span class="badge badge-neutral">Revoked</span>
+            {% endif %}
+          </td>
+          <td class="num nowrap muted-text">{{ k.created_at[:19].replace('T', ' ') }}</td>
+          <td class="num nowrap muted-text">{{ k.last_used_at[:19].replace('T', ' ') if k.last_used_at else "Never" }}</td>
+          <td>
+            {% if k.active %}
+            <form method="post" action="/admin/keys/{{ k.id }}/revoke">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-sm btn-danger" data-confirm="Revoke API key '{{ k.name }}' immediately?">Revoke</button>
+            </form>
+            {% else %}
+              <span class="muted-text">Revoked</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No API keys issued yet</strong>
+    Create an Extension key above for staff browsers or an Admin key for automated API scripts.
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
